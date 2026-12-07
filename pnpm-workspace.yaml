@@ -1,0 +1,5 @@
+# Local prototype: dependencies are installed once; do not run an install
+# verification pass on every `pnpm build`.
+verifyDepsBeforeRun: false
+onlyBuiltDependencies:
+  - esbuild

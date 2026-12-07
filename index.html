@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#07060b" />
+  <title>魔杖觉醒 · Wand Awakening</title>
+  <meta name="description" content="用第一代互动魔杖和电脑摄像头，在家里的魔法镜前练习咒语。" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307060b'/%3E%3Cpath d='M14 50 48 16l4 4L18 54z' fill='%23d8b06a'/%3E%3Ccircle cx='49' cy='15' r='7' fill='%23ffe5a3'/%3E%3Ccircle cx='49' cy='15' r='12' fill='none' stroke='%23ffd27a' stroke-opacity='.35'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/src/styles.css" />
+</head>
+<body>
+  <div id="app" class="app">
+    <video id="camera" class="camera-feed" autoplay playsinline muted aria-hidden="true"></video>
+    <canvas id="stage" class="stage-canvas" aria-hidden="true"></canvas>
+    <canvas id="trail" class="trail-canvas" aria-hidden="true"></canvas>
+
+    <div class="screen-fx" aria-hidden="true">
+      <div class="vignette"></div>
+      <div class="grain"></div>
+      <div id="tint" class="tint"></div>
+      <div class="scanline"></div>
+    </div>
+
+    <!-- ================= INTRO ================= -->
+    <section id="intro-screen" class="screen intro-screen">
+      <div class="intro-orbit orbit-a"></div>
+      <div class="intro-orbit orbit-b"></div>
+      <div class="intro-orbit orbit-c"></div>
+      <div class="intro-stars" aria-hidden="true"></div>
+
+      <div class="intro-content">
+        <p class="eyebrow"><span class="eyebrow-line"></span>A HOME MAGIC EXPERIENCE<span class="eyebrow-line"></span></p>
+        <h1 class="intro-title">魔杖<span>觉醒</span></h1>
+        <p class="intro-subtitle">你的魔杖在麻瓜世界沉睡太久了。<br />站在屏幕前，把它唤醒。</p>
+
+        <div class="intro-actions">
+          <button id="start-btn" class="btn btn-primary" type="button" data-ui>
+            <span class="btn-shine"></span>
+            <span>点亮魔法镜</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-5 5 5-5 5"/></svg>
+          </button>
+          <button id="pointer-btn" class="btn btn-quiet" type="button" data-ui>没有摄像头？用鼠标演示</button>
+        </div>
+
+        <ul class="intro-notes">
+          <li><i class="dot"></i>第一代互动魔杖</li>
+          <li><i class="dot"></i>无需任何改装</li>
+          <li><i class="dot"></i>画面只在本机处理</li>
+        </ul>
+      </div>
+
+      <div class="intro-wand" aria-hidden="true">
+        <svg viewBox="0 0 520 260">
+          <defs>
+            <linearGradient id="wandwood" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#2b1b13"/><stop offset=".5" stop-color="#7a4c2c"/><stop offset="1" stop-color="#24160f"/>
+            </linearGradient>
+            <radialGradient id="wandglow"><stop offset="0" stop-color="#fff3c4" stop-opacity=".95"/><stop offset=".4" stop-color="#ffd27a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
+            <filter id="wandblur"><feGaussianBlur stdDeviation="8"/></filter>
+          </defs>
+          <circle cx="440" cy="74" r="72" fill="url(#wandglow)" filter="url(#wandblur)"/>
+          <path d="M72 198 402 84l18 49L90 247z" fill="url(#wandwood)" stroke="#120b08" stroke-width="2"/>
+          <path d="M72 198 402 84l5 14L77 212z" fill="#b8874f" opacity=".38"/>
+          <path d="M387 90c16-7 34-18 47-28 10-8 18-4 12 7-8 15-26 34-40 44z" fill="#d8b06a"/>
+          <circle cx="449" cy="63" r="8" fill="#fff3c4"/>
+          <path d="M78 196c-16 1-29 8-37 18 13-2 26 0 37 7" fill="none" stroke="#d8b06a" stroke-opacity=".5" stroke-width="2"/>
+        </svg>
+      </div>
+
+      <p class="intro-footer">建议使用 Microsoft Edge · 站在摄像头前 1.2–2 米 · 光线从正面来</p>
+    </section>
+
+    <!-- ================= GAME ================= -->
+    <main id="game-screen" class="screen game-screen" hidden>
+      <header class="topbar">
+        <a class="brand" href="#" data-ui aria-label="返回首页">
+          <span class="brand-mark">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 25 24 8l4 4L11 29z" fill="currentColor" opacity=".9"/><circle cx="26" cy="6" r="4" fill="currentColor"/><circle cx="26" cy="6" r="8" fill="none" stroke="currentColor" stroke-opacity=".35"/></svg>
+          </span>
+          <span class="brand-text"><b>魔杖觉醒</b><small>WAND AWAKENING</small></span>
+        </a>
+
+        <nav class="mode-switch" aria-label="模式">
+          <button id="mode-tutorial" class="mode-btn is-active" type="button" data-ui>魔法课</button>
+          <button id="mode-free" class="mode-btn" type="button" data-ui>自由练习</button>
+        </nav>
+
+        <div class="top-actions">
+          <div id="tracking-status" class="tracking-status" role="status" aria-live="polite">
+            <span class="status-dot"></span><span id="tracking-label">正在寻找你的手</span>
+          </div>
+          <button id="parchment-btn" class="icon-btn parchment-btn" type="button" data-ui aria-label="羊皮纸舞台" title="羊皮纸舞台" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h9a2 2 0 0 1 2 2v10a2 2 0 0 0 2 2H9a2 2 0 0 1-2-2V7a2 2 0 0 0-2-2Z"/><path d="M9 9h7M9 12h7M9 15h4"/></svg>
+          </button>
+          <button id="sound-btn" class="icon-btn" type="button" data-ui aria-label="关闭声音" title="声音">
+            <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+            <svg class="icon-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="m17 9 5 6m0-6-5 6"/></svg>
+          </button>
+          <button id="debug-btn" class="icon-btn" type="button" data-ui aria-label="调试信息" title="调试信息">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18V6m5 12V9m5 9v-6m5 6V4"/></svg>
+          </button>
+          <button id="help-btn" class="icon-btn" type="button" data-ui aria-label="帮助" title="帮助">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 3.6 2.2c-.8.5-1.2 1-1.2 1.8v.4"/><circle cx="12" cy="17" r=".8" fill="currentColor" stroke="none"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <aside id="lesson-rail" class="lesson-rail">
+        <button id="rail-toggle" class="rail-head" type="button" data-ui aria-expanded="false" aria-label="展开课程列表">
+          <span class="rail-label">魔法课</span>
+          <b id="lesson-count">01 / 08</b>
+          <span class="rail-chevron" aria-hidden="true">›</span>
+        </button>
+        <div class="rail-progress"><i id="rail-progress-fill"></i></div>
+        <ol id="lesson-list" class="lesson-list"></ol>
+        <div class="rail-foot">
+          <button id="skip-lesson" class="text-btn" type="button" data-ui>跳过这一课</button>
+        </div>
+      </aside>
+
+      <section class="cast-zone">
+        <div id="prompt-card" class="hud-card prompt-card">
+          <div class="hud-main">
+            <p id="prompt-kicker" class="hud-kicker">第一课 · 点亮魔法镜</p>
+            <div class="hud-title-row">
+              <h2 id="prompt-title">Lumos</h2>
+              <span id="prompt-zh" class="hud-zh">荧光闪烁</span>
+            </div>
+            <p id="prompt-copy" class="hud-copy">跟着金色光轨，慢慢画一个小圆，再向上提笔。</p>
+          </div>
+          <div class="hud-side">
+            <span id="prompt-gesture" class="chip">小圆 + 向上提</span>
+            <span class="hud-progress"><span id="prompt-progress">0 / 2</span><span id="prompt-pips" class="pips" aria-hidden="true"><i></i><i></i></span></span>
+          </div>
+        </div>
+
+        <div id="result-card" class="hud-card result-card" hidden>
+          <div class="hud-main">
+            <p id="result-kicker" class="hud-kicker">咒语成立</p>
+            <div class="hud-title-row">
+              <h2 id="result-title">Lumos</h2>
+              <span id="result-zh" class="hud-zh">荧光闪烁</span>
+            </div>
+            <p id="result-copy" class="hud-copy"></p>
+          </div>
+          <div class="result-actions">
+            <button id="result-next" class="btn btn-primary btn-small" type="button" data-ui>继续</button>
+            <button id="result-retry" class="btn btn-quiet btn-small" type="button" data-ui>再试一次</button>
+          </div>
+        </div>
+
+        <div id="free-card" class="hud-card free-card" hidden>
+          <div class="hud-main">
+            <p class="hud-kicker">自由练习</p>
+            <div class="hud-title-row">
+              <h2 id="free-title">Lumos <span>荧光闪烁</span></h2>
+            </div>
+            <p id="free-copy" class="hud-copy"></p>
+          </div>
+          <div class="hud-side">
+            <span id="free-gesture" class="chip"></span>
+            <button id="free-guide-toggle" class="chip chip-button" type="button" data-ui>隐藏光轨</button>
+          </div>
+        </div>
+      </section>
+
+      <div id="no-hand" class="no-hand" hidden>
+        <span class="no-hand-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11V6a2 2 0 0 1 4 0v5m0-3a2 2 0 0 1 4 0v4m0-2a2 2 0 0 1 4 0v5c0 4-3 6-7 6h-1c-3 0-5-2-5-5v-4a2 2 0 0 1 4 0"/></svg></span>
+        <span>把手和魔杖举进画面里</span>
+      </div>
+
+      <div class="bottom-dock">
+        <div class="dock-head">
+          <span id="dock-mode-label">咒语图鉴</span>
+          <span id="gesture-label" class="gesture-label"></span>
+        </div>
+        <div id="spell-dock" class="spell-dock" role="list"></div>
+      </div>
+
+      <div id="wand-gate" class="wand-gate" role="status" aria-live="polite" hidden>
+        <span class="gate-sigil" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M9 11V6.5a1.5 1.5 0 0 1 3 0V11m0-3.5a1.5 1.5 0 0 1 3 0V11m0-2.5a1.5 1.5 0 0 1 3 0V15c0 3.2-2.2 5.5-5.5 5.5h-1C8.3 20.5 6 18.3 6 15.2v-3.7a1.5 1.5 0 0 1 3 0V13"/></svg>
+        </span>
+        <span id="gate-text">举起双手：右手持杖，左手竖掌</span>
+        <i class="gate-dot" aria-hidden="true"></i>
+      </div>
+
+      <button id="parchment-close" class="parchment-close" type="button" data-ui hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h9a2 2 0 0 1 2 2v10a2 2 0 0 0 2 2H9a2 2 0 0 1-2-2V7a2 2 0 0 0-2-2Z"/><path d="M9 9h7M9 12h7M9 15h4"/></svg>
+        <span>收起羊皮纸</span>
+      </button>
+
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+      <div id="debug-panel" class="debug-panel" hidden>
+        <div class="debug-head"><span>调试</span><button id="debug-close" class="debug-close" type="button" data-ui>×</button></div>
+        <pre id="debug-output"></pre>
+      </div>
+    </main>
+
+    <div id="gate-ring" class="gate-ring" aria-hidden="true">
+      <span class="gate-ring-core"></span>
+      <span class="gate-ring-label">魔杖就绪</span>
+    </div>
+
+    <!-- ================= GHOST GUIDE ================= -->
+    <svg id="ghost-layer" class="ghost-layer" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="ghost-gradient" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#ffd27a" stop-opacity=".15"/>
+          <stop offset=".5" stop-color="#ffd27a" stop-opacity=".9"/>
+          <stop offset="1" stop-color="#fff3c4" stop-opacity=".25"/>
+        </linearGradient>
+        <filter id="ghost-glow" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation=".8" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <marker id="ghost-arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+          <path d="M0 0 10 5 0 10z" fill="#ffe7ad"/>
+        </marker>
+      </defs>
+      <path id="ghost-path" class="ghost-path" d="" fill="none" stroke="url(#ghost-gradient)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" pathLength="100" filter="url(#ghost-glow)" marker-end="url(#ghost-arrow)"/>
+      <circle id="ghost-start" class="ghost-dot" r="1.5" fill="#fff3c4"/>
+      <circle id="ghost-end" class="ghost-dot ghost-dot-end" r="1.5" fill="none" stroke="#fff3c4" stroke-width=".7"/>
+    </svg>
+
+    <!-- ================= MODALS / LOADING ================= -->
+    <div id="loading-screen" class="modal loading-modal" hidden>
+      <div class="loading-card">
+        <div class="rune-spinner"><i></i><i></i><i></i><i></i></div>
+        <h2 id="loading-title">正在点亮魔法镜</h2>
+        <p id="loading-copy">允许摄像头后，站到屏幕前 1.2–2 米。</p>
+        <p id="loading-detail" class="loading-detail"></p>
+        <button id="loading-cancel" class="text-btn" type="button" data-ui hidden>返回</button>
+      </div>
+    </div>
+
+    <div id="error-screen" class="modal error-modal" hidden>
+      <div class="error-card">
+        <span class="error-rune">!</span>
+        <h2 id="error-title">摄像头没有打开</h2>
+        <p id="error-copy">检查浏览器权限，或先用鼠标模式体验。</p>
+        <div class="error-actions">
+          <button id="error-retry" class="btn btn-primary btn-small" type="button" data-ui>再试一次</button>
+          <button id="error-pointer" class="btn btn-quiet btn-small" type="button" data-ui>用鼠标演示</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="calibration-modal" class="modal calibration-modal" hidden>
+      <div class="calibration-card">
+        <p class="prompt-kicker">杖尖校准</p>
+        <h2>把杖尖对准光点</h2>
+        <p>像举魔杖一样握住魔杖，把<strong>杖尖</strong>对准屏幕中央的光点，保持不动 1.5 秒。<br />这样系统只跟踪杖尖，不再被手腕角度带偏。</p>
+        <div id="calibration-target" class="calibration-target" aria-hidden="true">
+          <span class="calibration-ring ring-a"></span>
+          <span class="calibration-ring ring-b"></span>
+          <span class="calibration-core"></span>
+        </div>
+        <p id="calibration-status" class="calibration-status" role="status" aria-live="polite">正在寻找你的手…</p>
+        <button id="calibration-skip" class="text-btn" type="button" data-ui>跳过校准，使用默认杖尖</button>
+      </div>
+    </div>
+
+    <div id="help-modal" class="modal" hidden>
+      <div class="help-card">
+        <button class="modal-close" id="help-close" type="button" data-ui aria-label="关闭">×</button>
+        <p class="prompt-kicker">施法指南</p>
+        <h2>让魔杖被看见</h2>
+        <div class="help-grid">
+          <div><b>站姿</b><p>站在摄像头前 1.2–2 米，让上半身和持杖手都在画面里。手肘不要贴住身体。</p></div>
+          <div><b>光线</b><p>光源放在屏幕这一侧，别让窗户或灯在背后。魔杖是深色木头，逆光时最难追踪。</p></div>
+          <div><b>握法</b><p>像握笔一样握住杖柄，食指自然贴着杖身，杖尖朝上或朝前。第一代杖无需任何改装。</p></div>
+          <div><b>起手与动作</b><p>先举起左手、掌心朝向摄像头，金色光环和提示音响起后再用右手画；左手放下即暂停。用手腕和小臂画，不要大幅甩肩。</p></div>
+        </div>
+        <div class="help-note">识别不到时，先确认画面里能看到双手：左手掌心朝镜头、右手持杖。每一课和自由练习当前选中的咒语会优先拟合；方向差太多会提示重画，不会放出别的咒语特效，想换咒语先点底部图鉴。完成魔法课后，可以在自由练习里展开羊皮纸舞台。</div>
+        <button id="recalibrate-btn" class="btn btn-quiet btn-small" type="button" data-ui>重新校准杖尖</button>
+      </div>
+    </div>
+
+    <div id="complete-modal" class="modal" hidden>
+      <div class="complete-card">
+        <p class="prompt-kicker">魔法课完成</p>
+        <h2>魔法镜，完全亮了。</h2>
+        <p>八道咒语都已经记住你。羊皮纸舞台已解锁，去自由练习里继续施法。</p>
+        <div class="complete-actions">
+          <button id="complete-free" class="btn btn-primary" type="button" data-ui>进入自由练习</button>
+          <button id="complete-replay" class="btn btn-quiet" type="button" data-ui>再上一次魔法课</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="permission-hint" class="permission-hint" hidden>
+      <span class="pulse-dot"></span>正在等待摄像头权限…
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

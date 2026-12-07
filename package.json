@@ -1,0 +1,35 @@
+{
+  "name": "wand-awakening",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "A camera-driven magic wand game for first-generation Universal interactive wands.",
+  "author": "Zhang Qiuchen (zhangqiuch)",
+  "license": "MIT",
+  "homepage": "https://github.com/zhangqiuch/Wand",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zhangqiuch/Wand.git"
+  },
+  "keywords": [
+    "magic-wand",
+    "threejs",
+    "mediapipe",
+    "gesture-recognition",
+    "webgl",
+    "game"
+  ],
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "1.3.0",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "vite": "4.5.14"
+  }
+}
